@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
 const addressSchema = new mongoose.Schema(
@@ -68,6 +69,7 @@ const userSchema = new mongoose.Schema(
 			type: String,
 			required: true,
 			minlength: 6,
+			select: false,
 		},
 		phone: {
 			type: String,
@@ -96,6 +98,13 @@ const userSchema = new mongoose.Schema(
 	}
 );
 
+userSchema.set('toJSON', {
+	transform: function transform(doc, ret) {
+		delete ret.password;
+		return ret;
+	},
+});
+
 userSchema.pre('save', async function hashPassword(next) {
 	if (!this.isModified('password')) {
 		return next();
@@ -112,6 +121,20 @@ userSchema.pre('save', async function hashPassword(next) {
 
 userSchema.methods.comparePassword = function comparePassword(password) {
 	return bcrypt.compare(password, this.password);
+};
+
+userSchema.methods.generateAuthToken = function generateAuthToken() {
+	return jwt.sign(
+		{
+			id: this._id,
+			email: this.email,
+			role: this.role,
+		},
+		process.env.JWT_SECRET,
+		{
+			expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+		}
+	);
 };
 
 module.exports = mongoose.model('User', userSchema);
