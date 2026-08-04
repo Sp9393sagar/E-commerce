@@ -1,29 +1,32 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "\"e commerce backend\"",
+  "description": "E-commerce REST API",
   "license": "ISC",
   "author": "sagar",
   "type": "commonjs",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "jest --runInBand --passWithNoTests",
     "start": "node server.js",
-    "dev": "nodemon server.js",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "dev": "nodemon server.js"
   },
   "dependencies": {
-    "@prisma/client": "^7.9.1",
+    "compression": "^1.8.1",
     "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.2.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.9.0",
-    "nodemon": "^3.1.14"
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+    "winston": "^3.17.0"
   },
   "devDependencies": {
-    "prisma": "^7.9.1"
+    "jest": "^30.0.5",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.1.4"
   }
 }

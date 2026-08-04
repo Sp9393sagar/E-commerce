@@ -1,4 +1,4 @@
-const Category = require('../model/CategoriesModel');
+const Category = require('../models/category.model');
 const productRepository = require('../repository/product.repository');
 
 const allowedSortFields = new Set(['name', 'price', 'createdAt']);

@@ -1,4 +1,4 @@
-const Product = require('../model/ProductModel');
+const Product = require('../models/product.model');
 
 const createProduct = async (productData) => {
 	return Product.create(productData);
