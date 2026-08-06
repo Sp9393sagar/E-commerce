@@ -1,72 +1,111 @@
-const User = require('../models/user.model');
+const authService = require('../services/auth.service');
 
-const registerUser = async (req, res) => {
+const registerUser = async (req, res, next) => {
 	try {
-		const { name, email, password, phone, avatar } = req.body;
-
-		if (!name || !email || !password) {
-			return res.status(400).json({ message: 'name, email, and password are required' });
-		}
-
-		const existingUser = await User.findOne({ email: email.toLowerCase() });
-		if (existingUser) {
-			return res.status(409).json({ message: 'User already exists' });
-		}
-
-		const user = await User.create({
-			name,
-			email,
-			password,
-			phone,
-			avatar,
-		});
-
-		const token = user.generateAuthToken();
+		const result = await authService.registerUser(req.body);
 
 		return res.status(201).json({
+			success: true,
 			message: 'User registered successfully',
-			token,
-			user,
+			data: result,
 		});
 	} catch (error) {
-		return res.status(500).json({ message: 'Registration failed', error: error.message });
+		return next(error);
 	}
 };
 
-const loginUser = async (req, res) => {
+const loginUser = async (req, res, next) => {
 	try {
-		const { email, password } = req.body;
-
-		if (!email || !password) {
-			return res.status(400).json({ message: 'email and password are required' });
-		}
-
-		const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
-		if (!user) {
-			return res.status(401).json({ message: 'Invalid credentials' });
-		}
-
-		const isPasswordValid = await user.comparePassword(password);
-		if (!isPasswordValid) {
-			return res.status(401).json({ message: 'Invalid credentials' });
-		}
-
-		user.lastLoginAt = new Date();
-		await user.save();
-
-		const token = user.generateAuthToken();
+		const result = await authService.loginUser(req.body);
 
 		return res.status(200).json({
+			success: true,
 			message: 'Login successful',
-			token,
-			user,
+			data: result,
 		});
 	} catch (error) {
-		return res.status(500).json({ message: 'Login failed', error: error.message });
+		return next(error);
+	}
+};
+
+const refreshUserToken = async (req, res, next) => {
+	try {
+		const result = await authService.refreshToken(req.body.refreshToken);
+
+		return res.status(200).json({
+			success: true,
+			message: 'Token refreshed successfully',
+			data: result,
+		});
+	} catch (error) {
+		return next(error);
+	}
+};
+
+const logoutUser = async (req, res, next) => {
+	try {
+		await authService.logoutUser(req.body.refreshToken);
+
+		return res.status(200).json({
+			success: true,
+			message: 'Logout successful',
+		});
+	} catch (error) {
+		return next(error);
 	}
 };
 
 module.exports = {
 	registerUser,
 	loginUser,
+	refreshUserToken,
+	logoutUser,
 };
+
+const { sendPasswordReset, resetPassword, sendVerificationEmail, verifyEmail } = require('../services/auth.service');
+
+const forgotPassword = async (req, res, next) => {
+	try {
+		await sendPasswordReset(req.body.email);
+		return res.status(200).json({ success: true, message: 'If the email exists, a reset link has been sent' });
+	} catch (error) {
+		return next(error);
+	}
+};
+
+const resetPasswordController = async (req, res, next) => {
+	try {
+		await resetPassword(req.body.token, req.body.password);
+		return res.status(200).json({ success: true, message: 'Password has been reset' });
+	} catch (error) {
+		return next(error);
+	}
+};
+
+const sendVerification = async (req, res, next) => {
+	try {
+		const user = req.user || null;
+		if (!user) {
+			return res.status(401).json({ success: false, message: 'Authentication required' });
+		}
+
+		await sendVerificationEmail(user);
+		return res.status(200).json({ success: true, message: 'Verification email sent' });
+	} catch (error) {
+		return next(error);
+	}
+};
+
+const verifyEmailController = async (req, res, next) => {
+	try {
+		const user = await verifyEmail(req.body.token);
+		return res.status(200).json({ success: true, message: 'Email verified', data: user });
+	} catch (error) {
+		return next(error);
+	}
+};
+
+module.exports.forgotPassword = forgotPassword;
+module.exports.resetPasswordController = resetPasswordController;
+module.exports.sendVerification = sendVerification;
+module.exports.verifyEmailController = verifyEmailController;
